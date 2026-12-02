@@ -217,3 +217,17 @@ def test_sample_field_h_only_without_tree_path_does_not_raise():
         client,
     )
     assert "status" in result
+
+
+def test_stale_file_does_not_count_as_a_new_capture(live_client: CSTClient, tmp_path: Path):
+    (tmp_path / "old.png").write_bytes(b"previous run")
+    live_client._project.model3d.export_image = lambda path: None  # writes nothing
+    assert live_client.capture_3d_view("old.png")["status"] == "error"
+
+
+def test_stale_file_does_not_count_as_a_new_hdf5_export(live_client: CSTClient, tmp_path: Path):
+    (tmp_path / "old.h5").write_bytes(b"previous run")
+    exporter = type("Result3D", (), {"export_hdf5": lambda self, *args: None})()
+    live_client._project.model3d.result_3d = exporter
+    result = live_client.export_monitor_hdf5(r"2D/3D Results\e-field", "grid", "old.h5")
+    assert result["status"] == "error"

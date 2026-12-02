@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import threading
@@ -703,6 +704,8 @@ class CSTClient:
         except (ValidationError, ValueError) as exc:
             return {"status": "error", "message": str(exc)}
 
+        # A leftover file must not pass the "non-empty file" success check.
+        _remove_if_present(path)
         m3d = self._project.model3d
         looked: list[str] = []
         writers: list[Any] = []
@@ -851,6 +854,7 @@ class CSTClient:
                 "message": "Result3D has no export_hdf5.",
                 "looked_for": ["export_hdf5", "ExportHDF5", "export_to_hdf5"],
             }
+        _remove_if_present(path)
         try:
             try:
                 exporter(path, mode, tree_path)
@@ -1267,6 +1271,11 @@ def _work_file(work_dir: str, filename: str | None, suffix: str, default_name: s
         name += suffix
     path = os.path.join(work_dir, name)
     return validate_file_path(path, work_dir)
+
+
+def _remove_if_present(path: str) -> None:
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(path)
 
 
 def _collect_callables(obj: Any, names: tuple[str, ...], prefix: str, looked: list[str]) -> list[Any]:
